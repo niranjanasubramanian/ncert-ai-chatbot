@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>CodeZest NCERT AI Chatbot</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+height:100vh;
+display:flex;
+flex-direction:column;
+
+background:
+radial-gradient(circle at 20% 30%, rgba(255,255,255,0.4), transparent 35%),
+radial-gradient(circle at 80% 20%, rgba(255,255,255,0.3), transparent 35%),
+radial-gradient(circle at 70% 80%, rgba(255,255,255,0.25), transparent 35%),
+linear-gradient(135deg,#0f172a,#1e3a8a,#6d28d9,#db2777);
+
+background-blend-mode: screen;
+}
+
+#particles-js{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+z-index:-1;
+}
+
+/* Header */
+
+header{
+text-align:center;
+padding:20px;
+font-size:28px;
+font-weight:bold;
+color:white;
+}
+
+.title{
+display:flex;
+justify-content:center;
+align-items:center;
+gap:10px;
+}
+
+.robot{
+width:32px;
+height:32px;
+object-fit:contain;
+}
+
+/* Settings button*/
+
+.settings{
+position:fixed;
+left:20px;
+top:20px;
+font-size:26px;
+cursor:pointer;
+z-index:9999;
+background:white;
+padding:8px 12px;
+border-radius:10px;
+box-shadow:0 2px 6px rgba(0,0,0,0.2);
+}
+
+/* Sidebar */
+
+#sidebar{
+position:fixed;
+left:-250px;
+top:0;
+width:250px;
+height:100%;
+background:white;
+box-shadow:2px 0 8px rgba(0,0,0,0.2);
+padding:20px;
+transition:0.3s;
+}
+
+#sidebar button{
+display:block;
+width:100%;
+margin:10px 0;
+}
+
+/* Modes */
+
+#modes{
+text-align:center;
+margin-bottom:10px;
+}
+
+.mode-btn{
+
+background:linear-gradient(145deg,#d7d7d7,#f2f2f2);
+
+color:black;
+
+border:none;
+
+border-radius:25px;
+
+padding:10px 18px;
+
+margin:5px;
+
+font-weight:bold;
+
+box-shadow:
+inset 2px 2px 5px #bcbcbc,
+inset -2px -2px 5px #ffffff;
+
+cursor:pointer;
+
+}
+
+.mode-btn:hover{
+background:linear-gradient(145deg,#cfcfcf,#ffffff);
+}
+
+.activeMode{
+background:#6a8dff !important;
+color:white !important;
+}
+
+/* Chat */
+
+#chatBox{
+flex:1;
+padding:20px;
+overflow-y:auto;
+}
+
+/* bubbles */
+
+.user{
+text-align:right;
+margin:10px;
+}
+
+.user span{
+background:#6a8dff;
+color:white;
+padding:10px 15px;
+border-radius:20px;
+display:inline-block;
+max-width:60%;
+}
+
+.bot{
+text-align:left;
+margin:10px;
+}
+
+.bot span{
+background:white;
+padding:10px 15px;
+border-radius:20px;
+display:inline-block;
+max-width:60%;
+box-shadow:0 2px 6px rgba(0,0,0,0.1);
+}
+
+/* input */
+
+.input-area{
+display:flex;
+justify-content:center;
+padding:20px;
+}
+
+input{
+width:60%;
+padding:15px;
+border-radius:40px;
+border:none;
+outline:none;
+background:linear-gradient(145deg,#d7d7d7,#f2f2f2);
+box-shadow:inset 2px 2px 5px #bcbcbc,inset -2px -2px 5px #ffffff;
+font-size:16px;
+}
+
+button{
+margin-left:10px;
+padding:15px 20px;
+border:none;
+border-radius:40px;
+background:#6a8dff;
+color:white;
+font-size:16px;
+cursor:pointer;
+}
+
+button:hover{
+background:#4f6df5;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="particles-js"></div>
+
+<div class="settings" onclick="toggleSidebar()">📖</div>
+
+<header class="title">
+<img src="https://cdn-icons-png.flaticon.com/512/8943/8943377.png" class="robot">
+CodeZest NCERT AI Chatbot
+</header>
+
+<!-- Sidebar -->
+
+<div id="sidebar">
+
+<h3>Settings</h3>
+
+<button onclick="newChat()">New Chat</button>
+
+<button onclick="showHistory()">Chat History</button>
+
+<button onclick="helpCenter()">Help Centre</button>
+
+</div>
+
+<!-- Modes -->
+
+<div id="modes">
+
+<b style="color:gold;font-size:18px;">Modes</b><br>
+
+<button class="mode-btn" onclick="setMode(event,'teacher')">👨‍🏫 Teacher Mode</button>
+
+<button class="mode-btn" onclick="setMode(event,'kidsTamil')">🧒 Kids Mode (Tamil + English)</button>
+
+<button class="mode-btn" onclick="setMode(event,'kidsHindi')">🧒 Kids Mode (Hindi + English)</button>
+
+<button class="mode-btn" onclick="setMode(event,'exam')">📚 Exam Mode</button>
+
+</div>
+
+<div id="chatBox"></div>
+
+<div class="input-area">
+
+<input type="file" id="imageUpload" accept="image/*" onchange="uploadImage()">
+
+<input type="text" id="userInput" placeholder="Ask your doubt...">
+
+<button onclick="startVoice()">🎤</button>
+
+<button onclick="sendMessage()">Send</button>
+
+<button onclick="clearChat()">Clear</button>
+
+</div>
+
+<script>
+
+let mode="teacher";
+/* Modes */
+
+function setMode(event,m){
+
+mode=m;
+
+let buttons=document.querySelectorAll(".mode-btn");
+
+buttons.forEach(b=>b.classList.remove("activeMode"));
+
+event.target.classList.add("activeMode");
+
+}
+
+/* Sidebar */
+
+function toggleSidebar(){
+let s=document.getElementById("sidebar");
+s.style.left = s.style.left=="0px" ? "-250px" : "0px";
+}
+
+/* Chat functions */
+
+function clearChat(){
+document.getElementById("chatBox").innerHTML="";
+}
+
+function newChat(){
+clearChat();
+}
+
+function showHistory(){
+
+let history = localStorage.getItem("chatHistory") || "No history yet";
+
+let win = window.open("", "Chat History", "width=500,height=600");
+
+win.document.write(`
+<h2 style="font-family:Arial">Chat History</h2>
+<div style="white-space:pre-wrap;font-family:Arial;padding:10px;height:500px;overflow:auto">
+${history}
+</div>
+`);
+
+}
+
+function helpCenter(){
+
+alert(
+"Help Centre\n\n"+
+"1. Select a mode (Teacher / Kids / Exam)\n"+
+"2. Ask your NCERT doubt in the chat box\n"+
+"3. Use microphone for voice questions\n"+
+"4. Check previous chats in Chat History\n\n"+
+"Built for CodeZest Hackathon 🚀"
+);
+
+}
+
+/* Image Upload */
+
+function uploadImage(){
+
+let file = document.getElementById("imageUpload").files[0];
+
+if(!file) return;
+
+let reader = new FileReader();
+
+reader.onload = function(e){
+
+let chat = document.getElementById("chatBox");
+
+chat.innerHTML += `
+<div class="user">
+<img src="${e.target.result}" style="max-width:200px;border-radius:10px;margin:5px;">
+</div>
+`;
+
+chat.innerHTML += `
+<div class="bot">
+<span>I received your image 📷. Please type your question about it.</span>
+</div>
+`;
+
+chat.scrollTop = chat.scrollHeight;
+
+};
+
+reader.readAsDataURL(file);
+
+}
+
+/* Voice */
+
+function startVoice(){
+
+const recognition=new webkitSpeechRecognition();
+recognition.start();
+
+recognition.onresult=function(e){
+document.getElementById("userInput").value=e.results[0][0].transcript;
+}
+
+}
+
+/* AI */
+
+async function askAI(question){
+
+let prompt="";
+
+if(mode=="teacher"){
+prompt="Explain the following NCERT topic clearly in English only: "+question;
+}
+
+if(mode=="kidsTamil"){
+prompt="Explain this NCERT topic in simple Tanglish. Use natural spoken Tamil words written in English letters. Example: 'Photosynthesis na plants sunlight use panni food prepare pannura process'. Topic: "+question;
+}
+
+if(mode=="kidsHindi"){
+prompt="Explain the following NCERT topic using simple Hindi and English mixed (Hinglish) for school kids: "+question;
+}
+
+if(mode=="exam"){
+prompt="Generate 5 exam questions with answers from NCERT about: "+question;
+}
+
+try{
+
+let response = await fetch("https://openrouter.ai/api/v1/chat/completions",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer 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"
+},
+
+body:JSON.stringify({
+
+model:"openai/gpt-3.5-turbo",
+max_tokens: mode=="exam" ? 400 : 120,
+temperature:0.4,
+
+messages:[
+{
+role:"system",
+content:"You are an NCERT tutor for class 6 to 10 students. Always give short answers in 3 or 4 lines only. Use very simple student language. Do not give long paragraphs. Follow the mode selected by the student. Teacher Mode: explain only in clear English. Kids Tamil Mode: explain using simple Tanglish like 'Photosynthesis na plants sunlight use panni food prepare pannura process'. Kids Hindi Mode: explain using simple Hinglish like 'Photosynthesis ek process hai jisme plants sunlight use karke apna food banate hain'. Exam Mode: give 3 short questions and answers from NCERT."
+},
+{
+role:"user",
+content:prompt
+}
+
+]
+
+})
+
+});
+
+let data = await response.json();
+
+if(data.choices){
+return data.choices[0].message.content;
+}
+
+return "AI could not generate a response.";
+
+}catch(e){
+
+return "Error contacting AI.";
+
+}
+
+}
+
+/* Send message */
+
+async function sendMessage(){
+
+let input=document.getElementById("userInput").value;
+
+if(input.trim()=="") return;
+
+let chat=document.getElementById("chatBox");
+
+chat.innerHTML+=`<div class="user"><span>${input}</span></div>`;
+
+chat.innerHTML+=`<div class="bot"><span>AI is thinking...</span></div>`;
+
+let reply=await askAI(input);
+
+/* format line breaks */
+reply = reply.replace(/\n/g,"<br>");
+
+chat.innerHTML+=`<div class="bot"><span>${reply}</span></div>`;
+
+document.getElementById("userInput").value="";
+
+chat.scrollTop=chat.scrollHeight;
+
+/* save history */
+
+let history=localStorage.getItem("chatHistory") || "";
+history+="\nUser: "+input+"\nBot: "+reply;
+
+localStorage.setItem("chatHistory",history);
+
+}
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/particles.js"></script>
+
+<script>
+particlesJS("particles-js", {
+particles: {
+number: { value: 80 },
+size: { value: 2 },
+color: { value: "#ffffff" },
+opacity: { value: 0.7 },
+move: { speed: 0.6 },
+line_linked: { enable: false }
+}
+});
+</script>
+
+</body>
+
+</html>
